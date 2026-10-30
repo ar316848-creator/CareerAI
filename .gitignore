@@ -1,0 +1,35 @@
+﻿# Environment & Secrets (NEVER push)
+.env
+*.env
+backend/.env
+frontend/.env*
+
+# User uploaded files (Private CVs)
+backend/uploads/
+uploads/
+*.pdf
+*.docx
+
+# Python / Virtual Environment
+venv/
+backend/venv/
+__pycache__/
+*/__pycache__/
+*.pyc
+*.pyo
+
+# Next.js / Node
+node_modules/
+frontend/node_modules/
+.next/
+frontend/.next/
+out/
+build/
+dist/
+
+# OS / Editor
+.vscode/
+.idea/
+*.log
+Thumbs.db
+Desktop.ini
