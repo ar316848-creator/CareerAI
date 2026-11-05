@@ -1311,10 +1311,53 @@ def get_my_profile(
             "skills": user.skills,
             "experience": user.experience,
             "experience_years": user.experience_years,
+            "is_premium": bool(user.is_premium),
         }
 
     finally:
 
+        db.close()
+
+
+# ============================================================
+# ACTIVATE PRO SUBSCRIPTION (AUTOMATIC VIA TRANSACTION ID)
+# ============================================================
+
+class ActivateProRequest(BaseModel):
+    transaction_id: str
+    plan: str | None = "CareerAI Pro Monthly"
+
+
+@app.post("/subscription/activate")
+def activate_pro_subscription(
+    data: ActivateProRequest,
+    user_id: int = Depends(get_current_user),
+):
+    trx_id = data.transaction_id.strip()
+
+    if len(trx_id) < 6:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid Transaction / Reference ID (at least 6 characters).",
+        )
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        user.is_premium = True
+        db.commit()
+        db.refresh(user)
+
+        return {
+            "message": "Pro Activated Successfully! Welcome to CareerAI Pro.",
+            "is_premium": True,
+            "transaction_id": trx_id,
+            "plan": data.plan,
+        }
+    finally:
         db.close()
 
 
@@ -3590,6 +3633,12 @@ def get_job_applicants(
             if not applicant:
                 continue
 
+            match_data = calculate_job_match(applicant, job)
+            match_score = match_data.get("match_score", 0)
+            match_level = match_data.get("match_level", "Good Match")
+            matched_skills = match_data.get("matched_skills", [])
+            missing_skills = match_data.get("missing_skills", [])
+
             results.append({
                 "application_id": app_row.id,
                 "full_name": applicant.full_name,
@@ -3600,7 +3649,14 @@ def get_job_applicants(
                 "experience_years": applicant.experience_years,
                 "status": app_row.status,
                 "applied_at": app_row.created_at,
+                "match_score": match_score,
+                "match_level": match_level,
+                "matched_skills": matched_skills,
+                "missing_skills": missing_skills,
             })
+
+        # Sort applicants so the best matching candidates appear first
+        results.sort(key=lambda x: x.get("match_score", 0), reverse=True)
 
         return {
             "job_title": job.title,
@@ -3610,6 +3666,67 @@ def get_job_applicants(
 
     finally:
 
+        db.close()
+
+
+# ============================================================
+# UPDATE APPLICATION STATUS (only for the job's poster)
+# ============================================================
+
+class ApplicationStatusUpdateRequest(BaseModel):
+    status: str
+
+
+@app.patch("/applications/{application_id}/status")
+def update_application_status(
+    application_id: int,
+    data: ApplicationStatusUpdateRequest,
+    user_id: int = Depends(get_current_user),
+):
+    allowed_statuses = ["Applied", "Reviewed", "Shortlisted", "Rejected", "Hired"]
+    new_status = data.status.strip().title()
+
+    if new_status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid status. Must be one of: {', '.join(allowed_statuses)}",
+        )
+
+    db = SessionLocal()
+    try:
+        application = (
+            db.query(Application)
+            .filter(Application.id == application_id)
+            .first()
+        )
+        if not application:
+            raise HTTPException(
+                status_code=404,
+                detail="Application not found",
+            )
+
+        job = (
+            db.query(Job)
+            .filter(Job.id == application.job_id)
+            .first()
+        )
+        if not job or job.posted_by_user_id != user_id:
+            raise HTTPException(
+                status_code=403,
+                detail="You are not authorized to update applications for this job",
+            )
+
+        application.status = new_status
+        db.commit()
+        db.refresh(application)
+
+        return {
+            "message": f"Application status updated to {new_status}",
+            "application_id": application.id,
+            "status": application.status,
+        }
+
+    finally:
         db.close()
 
 

@@ -1,7 +1,7 @@
 ﻿import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["overtly-earmuff-quintet.ngrok-free.dev"],
+  allowedDevOrigins: ["overtly-earmuff-quintet.ngrok-free.dev", "careerai-pk.loca.lt", "*.loca.lt"],
   async rewrites() {
     return [
       {

@@ -157,12 +157,20 @@ export default function DashboardPage() {
           >
             Career<span className="text-amber-600">AI</span>
           </button>
-          <button
-            onClick={logout}
-            className="text-sm text-slate-500 hover:text-red-600"
-          >
-            Log out
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => router.push("/pricing")}
+              className="rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-900 hover:bg-amber-400 shadow-sm transition"
+            >
+              ⭐ Upgrade to Pro
+            </button>
+            <button
+              onClick={logout}
+              className="text-sm text-slate-500 hover:text-red-600"
+            >
+              Log out
+            </button>
+          </div>
         </div>
       </div>
 
