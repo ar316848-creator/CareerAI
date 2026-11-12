@@ -1,0 +1,17 @@
+﻿{
+  "name": "CareerAI - Pakistan's AI Career Platform",
+  "short_name": "CareerAI",
+  "description": "AI-powered job matching, CV analysis, and career advisor for Pakistan.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

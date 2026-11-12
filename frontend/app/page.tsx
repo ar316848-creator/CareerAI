@@ -33,6 +33,8 @@ export default function Home() {
   const [loadingJobs, setLoadingJobs] = useState(true);
   const [jobsError, setJobsError] = useState("");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showInstallPrompt, setShowInstallPrompt] = useState(false);
 
   const [recommendations, setRecommendations] = useState<
     Recommendation[]
@@ -125,8 +127,28 @@ export default function Home() {
     if (loggedIn) {
       loadRecommendations();
     }
+
+    const handleBeforeInstall = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setShowInstallPrompt(true);
+    };
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleInstallApp = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === "accepted") {
+      setShowInstallPrompt(false);
+    }
+  };
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -672,14 +694,46 @@ export default function Home() {
             © 2026 CareerAI. Built for the future of work in Pakistan.
           </p>
 
-          <div className="flex gap-6">
-            <span>Privacy</span>
-            <span>Terms</span>
-            <span>Contact</span>
+          <div className="flex flex-wrap gap-6 font-medium">
+            <a href="/about" className="hover:text-amber-700 transition">About</a>
+            <a href="/contact" className="hover:text-amber-700 transition">Contact</a>
+            <a href="/pricing" className="hover:text-amber-700 transition">Pricing</a>
+            <a href="/privacy" className="hover:text-amber-700 transition">Privacy</a>
+            <a href="/terms" className="hover:text-amber-700 transition">Terms</a>
           </div>
 
         </div>
       </footer>
+
+      {showInstallPrompt && (
+        <aside aria-label="Install App Prompt" className="fixed bottom-4 left-4 right-4 z-50 flex items-center justify-between gap-3 rounded-2xl border border-slate-700 bg-slate-900 p-4 text-white shadow-2xl sm:left-auto sm:right-6 sm:w-96">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">📱</span>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-amber-400">
+                CareerAI App
+              </p>
+              <p className="text-xs text-slate-300">
+                Install on your phone for quick 1-click access!
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleInstallApp}
+              className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-900 hover:bg-amber-400 transition"
+            >
+              Install
+            </button>
+            <button
+              onClick={() => setShowInstallPrompt(false)}
+              className="px-1 text-xs text-slate-400 hover:text-white"
+            >
+              ✕
+            </button>
+          </div>
+        </aside>
+      )}
 
     </main>
   );
