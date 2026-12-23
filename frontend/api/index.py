@@ -119,6 +119,12 @@ app = FastAPI(
     description="Pakistan-focused AI Career and Job Matching Backend",
 )
 
+@app.middleware("http")
+async def fix_api_prefix(request, call_next):
+    if request.scope.get("path", "").startswith("/api"):
+        request.scope["path"] = request.scope["path"][4:] or "/"
+    return await call_next(request)
+
 
 # ============================================================
 # CORS
