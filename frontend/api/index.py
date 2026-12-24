@@ -98,8 +98,17 @@ def post_to_ai(url, json, timeout=120):
             print(f"Groq API Error: {e}")
     return requests.post(url, json=json, timeout=timeout)
 
-UPLOAD_DIR = Path("uploads")
-UPLOAD_DIR.mkdir(exist_ok=True)
+import tempfile
+if os.getenv("VERCEL"):
+    UPLOAD_DIR = Path(tempfile.gettempdir()) / "uploads"
+else:
+    UPLOAD_DIR = Path("uploads")
+
+try:
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+except Exception:
+    UPLOAD_DIR = Path(tempfile.gettempdir()) / "uploads"
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # ============================================================
